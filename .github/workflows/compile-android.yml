@@ -39,8 +39,14 @@ jobs:
             -p:AndroidSdkDirectory="$ANDROID_HOME" \
             -p:IsAndroid=true \
             GalaxyBudsClient.Android/GalaxyBudsClient.Android.csproj
+      
+      - name: Decode keystore
+        run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d >
+          "$GITHUB_WORKSPACE/keystore.jks"
 
       - name: Publish APK
+        env:
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
         run: |
           RID_ARG=""
           if [ "${{ inputs.arch }}" != "all" ]; then
@@ -53,6 +59,11 @@ jobs:
             $RID_ARG \
             -p:AndroidSdkDirectory="$ANDROID_HOME" \
             -p:AndroidPackageFormats=apk \
+            -p:AndroidKeyStore=true \
+            -p:AndroidSigningKeyStore="$GITHUB_WORKSPACE/keystore.jks" \
+            -p:AndroidSigningKeyAlias="${{ secrets.ANDROID_KEY_ALIAS }}" \
+            -p:AndroidSigningStorePass="env:KEY_PASS" \
+            -p:AndroidSigningKeyPass="env:KEY_PASS" \
             -p:DebugType=PdbOnly \
             -p:NotDebuggable=true \
             -p:EmbedAssembliesIntoApk=true \
