@@ -1,0 +1,67 @@
+name: Compile Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      no_demo:
+        description: "Полная версия (NoDemo=true)"
+        type: boolean
+        default: true
+      arch:
+        description: "Архитектура (android-arm64 для современных телефонов, all — универсальный APK)"
+        type: choice
+        default: "android-arm64"
+        options:
+          - "android-arm64"
+          - "all"
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Install .NET Android workload
+        run: dotnet workload install android
+
+      - name: Install Android SDK dependencies (API 37)
+        run: |
+          dotnet build -t:InstallAndroidDependencies \
+            -f net11.0-android37.0 \
+            -p:AcceptAndroidSDKLicenses=true \
+            -p:AndroidSdkDirectory="$ANDROID_HOME" \
+            -p:IsAndroid=true \
+            GalaxyBudsClient.Android/GalaxyBudsClient.Android.csproj
+
+      - name: Publish APK
+        run: |
+          RID_ARG=""
+          if [ "${{ inputs.arch }}" != "all" ]; then
+            RID_ARG="-p:RuntimeIdentifiers=${{ inputs.arch }}"
+          fi
+
+          dotnet publish GalaxyBudsClient.Android/GalaxyBudsClient.Android.csproj \
+            -f net11.0-android37.0 \
+            -c Debug \
+            $RID_ARG \
+            -p:AndroidSdkDirectory="$ANDROID_HOME" \
+            -p:AndroidPackageFormats=apk \
+            -p:DebugType=PdbOnly \
+            -p:NotDebuggable=true \
+            -p:EmbedAssembliesIntoApk=true \
+            -p:IsAndroid=true \
+            -p:NoDemo=${{ inputs.no_demo }}
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: GalaxyBudsClient-Android-APK
+          path: GalaxyBudsClient.Android/bin/Debug/net11.0-android37.0/**/*-Signed.apk
+          if-no-files-found: error
