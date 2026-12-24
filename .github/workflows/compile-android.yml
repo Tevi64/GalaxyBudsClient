@@ -1,73 +1,71 @@
-name: Compile Android APK
+    name: Compile Android APK
 
-on:
-  workflow_dispatch:
-    inputs:
-      no_demo:
-        description: "Полная версия (NoDemo=true)"
-        type: boolean
-        default: true
+    on:
+      workflow_dispatch:
+        inputs:
+          no_demo:
+            description: "Полная версия (NoDemo=true)"
+            type: boolean
+            default: true
 
-jobs:
-  build-android:
-    runs-on: ubuntu-latest
+    jobs:
+      build-android:
+        runs-on: ubuntu-latest
 
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+        steps:
+          - name: Checkout
+            uses: actions/checkout@v7
 
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
+          - name: Setup .NET
+            uses: actions/setup-dotnet@v6
+            with:
+              global-json-file: global.json
 
-      - name: Install .NET Android workload
-        run: dotnet workload install android
+          - name: Install .NET Android workload
+            run: dotnet workload install android
 
-      - name: Install Android SDK dependencies (API 37)
-        working-directory: GalaxyBudsClient.Android
-        run: |
-          dotnet build -t:InstallAndroidDependencies \
-            -f net11.0-android37.0 \
-            -p:AcceptAndroidSDKLicenses=true \
-            -p:AndroidSdkDirectory="$ANDROID_HOME" \
-            -p:IsAndroid=true
+          - name: Install Android SDK dependencies (API 37)
+            working-directory: GalaxyBudsClient.Android
+            run: |
+              dotnet build -t:InstallAndroidDependencies \
+                -f net11.0-android37.0 \
+                -p:AcceptAndroidSDKLicenses=true \
+                -p:AndroidSdkDirectory="$ANDROID_HOME" \
+                -p:IsAndroid=true
 
-      - name: Decode keystore
-        env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-        run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > "$GITHUB_WORKSPACE/keystore.jks"
+          - name: Decode keystore
+            env:
+              KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+            run: |
+              echo "$KEYSTORE_BASE64" | base64 -d > "$GITHUB_WORKSPACE/keystore.jks"
 
-      - name: Publish APK
-        working-directory: GalaxyBudsClient.Android
-        env:
-          KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
-        run: |
-          sed -i
-          's|<RuntimeIdentifiers>.*</RuntimeIdentifiers>|<RuntimeIdentifiers>android-arm64</Runti
-          meIdentifiers>|' GalaxyBudsClient.Android.csproj
+          - name: Publish APK
+            working-directory: GalaxyBudsClient.Android
+            env:
+              KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
+            run: |
+              sed -i 's|<RuntimeIdentifiers>.*</RuntimeIdentifiers>|<RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>|' GalaxyBudsClient.Android.csproj
 
-          dotnet publish \
-            -f net11.0-android37.0 \
-            -c Debug \
-            -p:AndroidSdkDirectory="$ANDROID_HOME" \
-            -p:AndroidPackageFormats=apk \
-            -p:AndroidKeyStore=true \
-            -p:AndroidSigningKeyStore="$GITHUB_WORKSPACE/keystore.jks" \
-            -p:AndroidSigningKeyAlias="${{ secrets.ANDROID_KEY_ALIAS }}" \
-            -p:AndroidSigningStorePass="env:KEY_PASS" \
-            -p:AndroidSigningKeyPass="env:KEY_PASS" \
-            -p:DebugType=none \
-            -p:DebugSymbols=false \
-            -p:NotDebuggable=true \
-            -p:EmbedAssembliesIntoApk=true \
-            -p:IsAndroid=true \
-            -p:NoDemo=${{ inputs.no_demo }}
+              dotnet publish \
+                -f net11.0-android37.0 \
+                -c Debug \
+                -p:AndroidSdkDirectory="$ANDROID_HOME" \
+                -p:AndroidPackageFormats=apk \
+                -p:AndroidKeyStore=true \
+                -p:AndroidSigningKeyStore="$GITHUB_WORKSPACE/keystore.jks" \
+                -p:AndroidSigningKeyAlias="${{ secrets.ANDROID_KEY_ALIAS }}" \
+                -p:AndroidSigningStorePass="env:KEY_PASS" \
+                -p:AndroidSigningKeyPass="env:KEY_PASS" \
+                -p:DebugType=none \
+                -p:DebugSymbols=false \
+                -p:NotDebuggable=true \
+                -p:EmbedAssembliesIntoApk=true \
+                -p:IsAndroid=true \
+                -p:NoDemo=${{ inputs.no_demo }}
 
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: GalaxyBudsClient-Android-APK
-          path: GalaxyBudsClient.Android/bin/Debug/net11.0-android37.0/**/*-Signed.apk
-          if-no-files-found: error
+          - name: Upload APK artifact
+            uses: actions/upload-artifact@v7
+            with:
+              name: GalaxyBudsClient-Android-APK
+              path: GalaxyBudsClient.Android/bin/Debug/net11.0-android37.0/**/*-Signed.apk
+              if-no-files-found: error
