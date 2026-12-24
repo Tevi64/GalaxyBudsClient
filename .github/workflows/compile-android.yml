@@ -44,6 +44,10 @@ jobs:
         env:
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
         run: |
+          sed -i
+          's|<RuntimeIdentifiers>.*</RuntimeIdentifiers>|<RuntimeIdentifiers>android-arm64</Runti
+          meIdentifiers>|' GalaxyBudsClient.Android.csproj
+
           dotnet publish \
             -f net11.0-android37.0 \
             -c Debug \
@@ -54,7 +58,8 @@ jobs:
             -p:AndroidSigningKeyAlias="${{ secrets.ANDROID_KEY_ALIAS }}" \
             -p:AndroidSigningStorePass="env:KEY_PASS" \
             -p:AndroidSigningKeyPass="env:KEY_PASS" \
-            -p:DebugType=PdbOnly \
+            -p:DebugType=none \
+            -p:DebugSymbols=false \
             -p:NotDebuggable=true \
             -p:EmbedAssembliesIntoApk=true \
             -p:IsAndroid=true \
