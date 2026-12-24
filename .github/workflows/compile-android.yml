@@ -67,5 +67,5 @@
             uses: actions/upload-artifact@v7
             with:
               name: GalaxyBudsClient-Android-APK
-              path: GalaxyBudsClient.Android/bin/Debug/net11.0-android37.0/**/*-Signed.apk
+              path: GalaxyBudsClient.Android/bin/Debug/net11.0-android37.0/**/publish/*-Signed.apk
               if-no-files-found: error
