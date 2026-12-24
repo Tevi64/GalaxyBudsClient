@@ -7,13 +7,6 @@ on:
         description: "Полная версия (NoDemo=true)"
         type: boolean
         default: true
-      arch:
-        description: "Архитектура (android-arm64 для современных телефонов, all — универсальный APK)"
-        type: choice
-        default: "android-arm64"
-        options:
-          - "android-arm64"
-          - "all"
 
 jobs:
   build-android:
@@ -32,31 +25,28 @@ jobs:
         run: dotnet workload install android
 
       - name: Install Android SDK dependencies (API 37)
+        working-directory: GalaxyBudsClient.Android
         run: |
           dotnet build -t:InstallAndroidDependencies \
             -f net11.0-android37.0 \
             -p:AcceptAndroidSDKLicenses=true \
             -p:AndroidSdkDirectory="$ANDROID_HOME" \
-            -p:IsAndroid=true \
-            GalaxyBudsClient.Android/GalaxyBudsClient.Android.csproj
-      
+            -p:IsAndroid=true
+
       - name: Decode keystore
-        run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d >
-          "$GITHUB_WORKSPACE/keystore.jks"
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$GITHUB_WORKSPACE/keystore.jks"
 
       - name: Publish APK
+        working-directory: GalaxyBudsClient.Android
         env:
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
         run: |
-          RID_ARG=""
-          if [ "${{ inputs.arch }}" != "all" ]; then
-            RID_ARG="-p:RuntimeIdentifiers=${{ inputs.arch }}"
-          fi
-
-          dotnet publish GalaxyBudsClient.Android/GalaxyBudsClient.Android.csproj \
+          dotnet publish \
             -f net11.0-android37.0 \
             -c Debug \
-            $RID_ARG \
             -p:AndroidSdkDirectory="$ANDROID_HOME" \
             -p:AndroidPackageFormats=apk \
             -p:AndroidKeyStore=true \
